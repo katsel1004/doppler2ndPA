@@ -1,0 +1,2293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>도플러 효과 진동수 측정기</title>
+  <!-- KaTeX 수식 조판 스타일 및 스크립트 (첫 접속 시 sw.js가 오프라인 캐시에 저장) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous" onload="renderAllMath()"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-sub: #f8fafc;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --text: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-hover: #047857;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --amber: #d97706;
+      --amber-hover: #b45309;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --rose: #e11d48;
+      --rose-hover: #be123c;
+      --rose-soft: #fff1f2;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 10px 25px -5px rgba(15, 23, 42, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      overscroll-behavior: none;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      user-select: none;
+      line-height: 1.45;
+    }
+
+    input, select, button {
+      font-family: inherit;
+    }
+
+    input {
+      user-select: text;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* KaTeX 및 오프라인 수학 이탤릭 폴백 스타일 */
+    .katex {
+      font-size: 1.06em !important;
+      line-height: 1;
+    }
+    .math-var {
+      font-family: "Times New Roman", Georgia, serif;
+      font-style: italic;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 상단 헤더 */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-light);
+      padding: 10px 16px;
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 640px) {
+      .brand-subtitle {
+        display: none;
+      }
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+
+    .status-pill.online {
+      background: var(--amber-soft);
+      color: #b45309;
+      border-color: var(--amber-border);
+    }
+
+    .status-pill.offline {
+      background: var(--emerald-soft);
+      color: #047857;
+      border-color: var(--emerald-border);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .status-pill.online .status-dot {
+      background: #f59e0b;
+    }
+
+    .status-pill.offline .status-dot {
+      background: #10b981;
+    }
+
+    .btn-fullscreen {
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #1e293b;
+      color: #ffffff;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-fullscreen:hover {
+      background: #0f172a;
+    }
+
+    /* 메인 2열 레이아웃 */
+    .main-container {
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 14px 16px 20px;
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1024px) {
+      .main-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .col-left, .col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* 상단 2종 계기판 */
+    .meter-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .meter-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .meter-card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .meter-card.f0-card {
+      border: 2px solid var(--emerald-border);
+    }
+
+    .meter-card.live-card {
+      border: 2px solid #c7d2fe;
+    }
+
+    .meter-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .meter-label-f0 {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #065f46;
+    }
+
+    .meter-label-live {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #3730a3;
+    }
+
+    .badge-step {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--emerald-soft);
+      color: #047857;
+    }
+
+    .badge-signal {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: var(--text-muted);
+    }
+
+    .badge-signal.good {
+      background: #d1fae5;
+      color: #047857;
+    }
+
+    .badge-signal.weak {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .f0-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 2px 0;
+    }
+
+    .f0-input-box {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .f0-input-box input {
+      width: 100%;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-sub);
+      padding: 6px 28px 6px 10px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      outline: none;
+    }
+
+    .f0-input-box input:focus {
+      border-color: #10b981;
+      background: #ffffff;
+    }
+
+    .f0-unit {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    .btn-apply-f0 {
+      flex-shrink: 0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--emerald);
+      color: #ffffff;
+      border: none;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-apply-f0:hover {
+      background: var(--emerald-hover);
+    }
+
+    .f0-status {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #b45309;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .f0-status.applied {
+      font-weight: 700;
+      color: #047857;
+    }
+
+    .live-freq-row {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      margin: 2px 0;
+    }
+
+    .live-freq-num {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.1;
+    }
+
+    .live-freq-unit {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+
+    .motion-status {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .motion-status.prompt {
+      color: var(--primary);
+    }
+
+    .motion-status.active {
+      color: var(--text-sub);
+    }
+
+    /* 그래프 카드 */
+    .panel-card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-sm);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .graph-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .graph-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .graph-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    .mode-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 9999px;
+      background: #f1f5f9;
+      color: var(--text-sub);
+    }
+
+    .mode-pill.running {
+      background: #e0e7ff;
+      color: #3730a3;
+    }
+
+    .mode-pill.paused {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .axis-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .axis-control label {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .axis-control select {
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-sub);
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      outline: none;
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border-light);
+      background: #020617;
+      touch-action: none;
+    }
+
+    @media (max-width: 640px) {
+      .canvas-container {
+        height: 255px;
+      }
+    }
+
+    canvas#freqCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 그래프 잠금 오버레이 */
+    .lock-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 8px;
+    }
+
+    .lock-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .lock-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .lock-desc {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      max-width: 410px;
+      line-height: 1.6;
+    }
+
+    .lock-desc strong.white {
+      color: #ffffff;
+    }
+
+    .lock-desc strong.emerald {
+      color: #6ee7b7;
+    }
+
+    /* 그래프 터치 인스펙터 바 */
+    .scrub-bar {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.95);
+      color: #ffffff;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 7px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .scrub-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .scrub-tag {
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .scrub-val {
+      font-size: 14px;
+      color: #ffffff;
+    }
+
+    .scrub-hint {
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    /* 범례 */
+    .legend-row {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot-emerald {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #34d399;
+      display: inline-block;
+    }
+
+    .dot-dark {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #1e293b;
+      display: inline-block;
+    }
+
+    .dot-amber {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #fbbf24;
+      display: inline-block;
+    }
+
+    .legend-tip {
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    /* 제어 버튼 행 */
+    .control-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .ctrl-btn {
+      padding: 12px 10px;
+      border-radius: var(--radius-md);
+      border: none;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+      transition: background-color 0.15s, transform 0.06s;
+    }
+
+    .ctrl-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .ctrl-btn:disabled {
+      background: #e2e8f0 !important;
+      color: #94a3b8 !important;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-stop {
+      background: var(--rose);
+      color: #ffffff;
+    }
+    .btn-stop:hover:not(:disabled) {
+      background: var(--rose-hover);
+    }
+
+    .btn-pause {
+      background: #f59e0b;
+      color: #ffffff;
+    }
+    .btn-pause:hover:not(:disabled) {
+      background: var(--amber);
+    }
+
+    .btn-clear {
+      background: #e2e8f0;
+      color: #1e293b;
+      box-shadow: none;
+    }
+    .btn-clear:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    /* 하단 감도 및 시뮬레이션 바 */
+    .sensor-footer {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+    }
+
+    .sensitivity-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .sensitivity-group span.label {
+      font-weight: 700;
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+
+    .sensitivity-group input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .sensitivity-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      color: #334155;
+      width: 54px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .meter-sim-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .volume-meter {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .volume-meter span {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .volume-track {
+      width: 76px;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+
+    .volume-fill {
+      height: 100%;
+      width: 0%;
+      background: #10b981;
+      transition: width 0.08s linear;
+    }
+
+    .btn-sim {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-sim:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-sim.active {
+      background: #ffe4e6;
+      border-color: #fda4af;
+      color: #be123c;
+    }
+
+    /* 우측 패널: 기록 도우미 */
+    .right-panel {
+      justify-content: space-between;
+    }
+
+    .right-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .right-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .right-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .btn-reset-records {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--rose);
+      background: transparent;
+      border: none;
+      padding: 5px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-reset-records:hover {
+      background: var(--rose-soft);
+    }
+
+    .summary-f0-box {
+      margin-top: 12px;
+      background: var(--surface-sub);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .summary-f0-box:hover {
+      border-color: #6ee7b7;
+    }
+
+    .summary-f0-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .summary-f0-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .summary-f0-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--amber);
+      flex-shrink: 0;
+    }
+
+    .summary-f0-val.set {
+      color: #047857;
+    }
+
+    /* 그래프 선택 지점 입력 카드 */
+    .picker-card {
+      margin-top: 12px;
+      border-radius: var(--radius-md);
+      border: 2px dashed #fcd34d;
+      background: rgba(255, 251, 235, 0.65);
+      padding: 12px;
+    }
+
+    .picker-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .picker-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    .picker-time {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .picker-readout {
+      background: #ffffff;
+      border: 1px solid var(--amber-border);
+      border-radius: 9px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .picker-readout-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .picker-readout-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .assign-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-assign {
+      padding: 9px 8px;
+      border-radius: 10px;
+      border: none;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-assign.trial1 {
+      background: var(--primary);
+    }
+    .btn-assign.trial1:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-assign.trial2 {
+      background: #1e293b;
+    }
+    .btn-assign.trial2:hover {
+      background: #0f172a;
+    }
+
+    /* 측정값 표 */
+    .table-section {
+      margin-top: 12px;
+    }
+
+    .table-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+
+    .table-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    .table-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .table-wrap {
+      overflow: hidden;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    table.worksheet-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      font-size: 12.5px;
+    }
+
+    .worksheet-table thead tr {
+      background: #f1f5f9;
+      color: #1e293b;
+      font-weight: 800;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .worksheet-table th,
+    .worksheet-table td {
+      padding: 9px 6px;
+      border-right: 1px solid var(--border);
+    }
+
+    .worksheet-table th:last-child,
+    .worksheet-table td:last-child {
+      border-right: none;
+    }
+
+    .worksheet-table tbody tr {
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .worksheet-table tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    .col-trial {
+      width: 54px;
+      font-weight: 800;
+      background: var(--surface-sub);
+      color: #1e293b;
+    }
+
+    .col-item {
+      width: 64px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .record-cell {
+      font-weight: 800;
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    .record-cell:hover {
+      background: var(--amber-soft);
+    }
+
+    /* 하단 활동지 작성 안내 */
+    .guide-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      font-size: 11.5px;
+      color: #78350f;
+      line-height: 1.55;
+    }
+
+    /* 토스트 및 확인 모달 */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      width: max-content;
+      max-width: 92vw;
+    }
+
+    .toast-item {
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid transparent;
+      transition: opacity 0.3s ease;
+      text-align: center;
+    }
+
+    .toast-info { background: #0f172a; border-color: #334155; }
+    .toast-success { background: #047857; border-color: #10b981; }
+    .toast-warn { background: #d97706; border-color: #fbbf24; }
+    .toast-error { background: #be123c; border-color: #fb7185; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      max-width: 380px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border-light);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .modal-msg {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .modal-actions {
+      margin-top: 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn-modal-cancel {
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      border: none;
+      color: #334155;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-modal-ok {
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--rose);
+      border: none;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 상단 헤더 -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">도플러 효과 진동수 측정기</h1>
+          <p class="brand-subtitle">2026-2학기 역학과 에너지 수행평가 · 정지 기준 진동수 및 시간-진동수 그래프 분석</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div id="networkBadge" class="status-pill online">
+          <span id="networkDot" class="status-dot"></span>
+          <span id="networkText">네트워크 확인 중...</span>
+        </div>
+        <button id="btnFullscreen" type="button" class="btn-fullscreen">전체화면</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 작업 공간 -->
+  <main class="main-container">
+    <!-- 좌측 영역 -->
+    <section class="col-left">
+      <!-- 상단 2종 계기판 -->
+      <div class="meter-grid">
+        <!-- 카드 1: 정지 기준 진동수 직접 입력 (과정 3) -->
+        <div id="cardF0" class="meter-card f0-card">
+          <div class="meter-top">
+            <span class="meter-label-f0">정지 기준 (<span class="katex-inline" data-tex="f_0"><i class="math-var">f</i><sub>0</sub></span>)</span>
+            <span class="badge-step">과정 3 입력</span>
+          </div>
+          <div class="f0-input-row">
+            <div class="f0-input-box">
+              <input id="inputF0" type="number" step="0.1" max="3999.9" inputmode="decimal" placeholder="측정값" class="tabular-nums" />
+              <span class="f0-unit">Hz</span>
+            </div>
+            <button id="btnApplyF0" type="button" class="btn-apply-f0">적용</button>
+          </div>
+          <div id="f0StatusText" class="f0-status">정지 상태 측정 후 값을 입력하세요</div>
+        </div>
+
+        <!-- 카드 2: 실시간 측정 진동수 -->
+        <div id="cardLiveFreq" class="meter-card live-card">
+          <div class="meter-top">
+            <span class="meter-label-live">현재 진동수 (<span class="katex-inline" data-tex="f"><i class="math-var">f</i></span>)</span>
+            <span id="signalBadge" class="badge-signal">대기 중</span>
+          </div>
+          <div class="live-freq-row">
+            <span id="displayLiveFreq" class="live-freq-num tabular-nums">----.-</span>
+            <span class="live-freq-unit">Hz</span>
+          </div>
+          <div id="motionStateText" class="motion-status">마이크 시작 후 버저를 켜세요</div>
+        </div>
+      </div>
+
+      <!-- 시간-진동수 그래프 카드 -->
+      <div class="panel-card">
+        <div class="graph-toolbar">
+          <div class="graph-title-group">
+            <h2 class="graph-title">시간-진동수 그래프 (<span class="katex-inline" data-tex="f\text{–}t"><i class="math-var">f</i>–<i class="math-var">t</i></span>)</h2>
+            <span id="graphModePill" class="mode-pill">정지됨</span>
+          </div>
+
+          <div class="axis-control">
+            <label for="ySpanSelect">세로축 범위:</label>
+            <select id="ySpanSelect">
+              <option value="40">f₀ ± 40 Hz (정밀)</option>
+              <option value="60" selected>f₀ ± 60 Hz (표준)</option>
+              <option value="100">f₀ ± 100 Hz (넓게)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="canvasWrapper" class="canvas-container">
+          <canvas id="freqCanvas"></canvas>
+
+          <!-- 정지 기준(f0) 미입력 시 잠금 오버레이 -->
+          <div id="graphLockOverlay" class="lock-overlay">
+            <div class="lock-badge">
+              <span class="katex-inline" data-tex="f_0"><i class="math-var">f</i><sub>0</sub></span>
+            </div>
+            <div class="lock-title">정지 상태 진동수를 먼저 측정해 입력하세요</div>
+            <p class="lock-desc">
+              1. <strong class="white">[측정 시작]</strong>을 누른 뒤 음원과 기기를 정지시키고 <strong class="white">현재 진동수(<span class="katex-inline" data-tex="f"><i class="math-var">f</i></span>)</strong>를 읽으세요.<br />
+              2. 위 <strong class="emerald">[정지 기준 (<span class="katex-inline" data-tex="f_0"><i class="math-var">f</i><sub>0</sub></span>)]</strong> 칸에 측정값을 입력하고 <strong class="emerald">[적용]</strong>을 누르면 그래프가 그려집니다.
+            </p>
+          </div>
+
+          <!-- 그래프 터치 시 나타나는 선택 포인트 인스펙터 바 -->
+          <div id="scrubToolbar" class="scrub-bar hidden">
+            <div class="scrub-left">
+              <span class="scrub-tag">선택 지점</span>
+              <span id="scrubReadout" class="scrub-val tabular-nums">----.- Hz</span>
+            </div>
+            <span class="scrub-hint">오른쪽 입력 버튼 또는 표 칸을 눌러 기록하세요</span>
+          </div>
+        </div>
+
+        <div class="legend-row">
+          <div class="legend-items">
+            <span class="legend-item"><span class="dot-emerald"></span> 정지 기준 (<span class="katex-inline" data-tex="f_0"><i class="math-var">f</i><sub>0</sub></span>)</span>
+            <span class="legend-item"><span class="dot-dark"></span> 측정 진동수 (<span class="katex-inline" data-tex="f"><i class="math-var">f</i></span>)</span>
+            <span class="legend-item"><span class="dot-amber"></span> 터치 선택 지점</span>
+          </div>
+          <span class="legend-tip">※ 그래프에서 원하는 지점을 직접 터치해 선택한 뒤 표에 입력하세요.</span>
+        </div>
+
+        <!-- 제어 버튼 행 -->
+        <div class="control-grid">
+          <button id="btnStart" type="button" class="ctrl-btn btn-primary">
+            <span>측정 시작</span>
+          </button>
+          <button id="btnPause" type="button" disabled class="ctrl-btn btn-pause">
+            <span>일시정지·지점확인</span>
+          </button>
+          <button id="btnClear" type="button" class="ctrl-btn btn-clear">
+            <span>그래프 비우기</span>
+          </button>
+        </div>
+
+        <!-- 인식 감도 조절 및 시뮬레이션 바 -->
+        <div class="sensor-footer">
+          <div class="sensitivity-group">
+            <span class="label">인식 감도:</span>
+            <input id="thresholdSlider" type="range" min="-85" max="-20" value="-58" />
+            <span id="thresholdValue" class="sensitivity-val">-58 dB</span>
+          </div>
+
+          <div class="meter-sim-group">
+            <div class="volume-meter">
+              <span>음량:</span>
+              <div class="volume-track">
+                <div id="signalMeterBar" class="volume-fill"></div>
+              </div>
+            </div>
+            <button id="btnSimulate" type="button" class="btn-sim">예시 파형 테스트</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 우측 영역: 수행평가 활동지 기록 도우미 -->
+    <section class="col-right">
+      <div class="panel-card right-panel">
+        <div>
+          <div class="right-header">
+            <div>
+              <h2 class="right-title">수행평가 활동지 기록 도우미</h2>
+              <p class="right-subtitle">일시정지 후 그래프에서 직접 지점을 선택해 아래 표에 기록하세요.</p>
+            </div>
+            <button id="btnResetRecords" type="button" class="btn-reset-records">기록 초기화</button>
+          </div>
+
+          <!-- (2) 정지 상태 진동수 요약 -->
+          <div id="recordF0Box" class="summary-f0-box">
+            <div>
+              <div class="summary-f0-title">(2) 과정 3에서 측정한 진동수 (<span class="katex-inline" data-tex="f_0"><i class="math-var">f</i><sub>0</sub></span>)</div>
+              <div class="summary-f0-sub">정지 상태에서 측정한 값을 상단 [정지 기준]에 입력</div>
+            </div>
+            <span id="recordF0" class="summary-f0-val tabular-nums">미입력</span>
+          </div>
+
+          <!-- 그래프 선택 지점 입력 카드 -->
+          <div class="picker-card">
+            <div class="picker-head">
+              <span class="picker-title">그래프에서 선택한 지점</span>
+              <span id="pickedTimeText" class="picker-time">그래프를 터치해 지점 선택</span>
+            </div>
+
+            <div class="picker-readout">
+              <span class="picker-readout-label">선택 진동수 (<span class="katex-inline" data-tex="f"><i class="math-var">f</i></span>)</span>
+              <span id="pickedFreqDisplay" class="picker-readout-val tabular-nums">--.- Hz</span>
+            </div>
+
+            <div class="assign-grid">
+              <button type="button" data-assign-trial="1" data-assign-type="app" class="btn-assign trial1 btn-assign-cell">
+                1회 · 다가갈 때에 입력
+              </button>
+              <button type="button" data-assign-trial="1" data-assign-type="rec" class="btn-assign trial1 btn-assign-cell">
+                1회 · 멀어질 때에 입력
+              </button>
+              <button type="button" data-assign-trial="2" data-assign-type="app" class="btn-assign trial2 btn-assign-cell">
+                2회 · 다가갈 때에 입력
+              </button>
+              <button type="button" data-assign-trial="2" data-assign-type="rec" class="btn-assign trial2 btn-assign-cell">
+                2회 · 멀어질 때에 입력
+              </button>
+            </div>
+          </div>
+
+          <!-- (3) 활동지 동일 양식 측정값 표 -->
+          <div class="table-section">
+            <div class="table-head-row">
+              <span class="table-title">(3) 음원(A)이 움직이는 경우 측정값 표</span>
+              <span class="table-sub">표 칸을 직접 눌러도 입력됩니다</span>
+            </div>
+
+            <div class="table-wrap">
+              <table class="worksheet-table">
+                <thead>
+                  <tr>
+                    <th class="col-trial">구분</th>
+                    <th class="col-item">항목</th>
+                    <th>다가갈 때 (Hz)</th>
+                    <th>멀어질 때 (Hz)</th>
+                  </tr>
+                </thead>
+                <tbody class="tabular-nums">
+                  <tr>
+                    <td class="col-trial">1회</td>
+                    <td class="col-item">측정값</td>
+                    <td id="t1AppMeas" data-cell-trial="1" data-cell-type="app" class="record-cell">-</td>
+                    <td id="t1RecMeas" data-cell-trial="1" data-cell-type="rec" class="record-cell">-</td>
+                  </tr>
+                  <tr>
+                    <td class="col-trial">2회</td>
+                    <td class="col-item">측정값</td>
+                    <td id="t2AppMeas" data-cell-trial="2" data-cell-type="app" class="record-cell">-</td>
+                    <td id="t2RecMeas" data-cell-trial="2" data-cell-type="rec" class="record-cell">-</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 활동지 작성 안내 -->
+        <div class="guide-box">
+          <strong>💡 활동지 작성 안내:</strong><br />
+          그래프에서 직접 선택한 <strong>측정값(<span class="katex-inline" data-tex="f"><i class="math-var">f</i></span>)</strong>과 <strong>정지 진동수(<span class="katex-inline" data-tex="f_0"><i class="math-var">f</i><sub>0</sub></span>)</strong>를 이용해 차잇값과 음원의 속력을 활동지에 직접 계산하세요. (소리의 속력 <span class="katex-inline" data-tex="v = 340\text{ m/s}"><i class="math-var">v</i> = 340 m/s</span>, 소수점 둘째 자리에서 반올림하여 첫째 자리까지 표기)
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 토스트 컨테이너 -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- 확인 모달 -->
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 id="confirmTitle" class="modal-title">기록 초기화</h3>
+      <p id="confirmMessage" class="modal-msg">저장된 1회·2회 측정 기록을 모두 지우시겠습니까?</p>
+      <div class="modal-actions">
+        <button id="btnConfirmCancel" type="button" class="btn-modal-cancel">취소</button>
+        <button id="btnConfirmOk" type="button" class="btn-modal-ok">초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 도플러 효과 진동수 측정 웹앱 (오프라인 배포용 최종본)
+     * - 4000 Hz 이상 실험실 고주파 노이즈 차단
+     * - 16384-point FFT + Parabolic(2차 곡선) 보간으로 0.1 Hz 정밀 측정
+     * - 정지 기준 진동수(f0) 직접 입력 및 그래프 지점 직접 선택·표 기록
+     */
+
+    const MAX_DETECT_HZ = 4000;
+    const HISTORY_SECONDS = 8.0;
+    const STORAGE_KEY = 'doppler_lab_final_v3';
+
+    const state = {
+      isRunning: false,
+      isPaused: false,
+      isSimulating: false,
+      f0: null,
+      ySpan: 60,
+      thresholdDb: -58,
+      audioCtx: null,
+      analyser: null,
+      mediaStream: null,
+      freqData: null,
+      recentSamples: [],
+      history: [],
+      startTimeMs: 0,
+      pausedTimeMs: 0,
+      simStartMs: 0,
+      scrubPoint: null,
+      records: {
+        1: { app: null, rec: null },
+        2: { app: null, rec: null }
+      }
+    };
+
+    const el = {
+      networkBadge: document.getElementById('networkBadge'),
+      networkText: document.getElementById('networkText'),
+      btnFullscreen: document.getElementById('btnFullscreen'),
+
+      inputF0: document.getElementById('inputF0'),
+      btnApplyF0: document.getElementById('btnApplyF0'),
+      f0StatusText: document.getElementById('f0StatusText'),
+
+      signalBadge: document.getElementById('signalBadge'),
+      displayLiveFreq: document.getElementById('displayLiveFreq'),
+      motionStateText: document.getElementById('motionStateText'),
+
+      graphModePill: document.getElementById('graphModePill'),
+      ySpanSelect: document.getElementById('ySpanSelect'),
+      canvasWrapper: document.getElementById('canvasWrapper'),
+      freqCanvas: document.getElementById('freqCanvas'),
+      graphLockOverlay: document.getElementById('graphLockOverlay'),
+
+      scrubToolbar: document.getElementById('scrubToolbar'),
+      scrubReadout: document.getElementById('scrubReadout'),
+
+      btnStart: document.getElementById('btnStart'),
+      btnPause: document.getElementById('btnPause'),
+      btnClear: document.getElementById('btnClear'),
+
+      thresholdSlider: document.getElementById('thresholdSlider'),
+      thresholdValue: document.getElementById('thresholdValue'),
+      signalMeterBar: document.getElementById('signalMeterBar'),
+      btnSimulate: document.getElementById('btnSimulate'),
+
+      btnResetRecords: document.getElementById('btnResetRecords'),
+      recordF0Box: document.getElementById('recordF0Box'),
+      recordF0: document.getElementById('recordF0'),
+      pickedTimeText: document.getElementById('pickedTimeText'),
+      pickedFreqDisplay: document.getElementById('pickedFreqDisplay'),
+
+      t1AppMeas: document.getElementById('t1AppMeas'),
+      t1RecMeas: document.getElementById('t1RecMeas'),
+      t2AppMeas: document.getElementById('t2AppMeas'),
+      t2RecMeas: document.getElementById('t2RecMeas'),
+
+      toastContainer: document.getElementById('toastContainer'),
+      confirmModal: document.getElementById('confirmModal'),
+      confirmTitle: document.getElementById('confirmTitle'),
+      confirmMessage: document.getElementById('confirmMessage'),
+      btnConfirmCancel: document.getElementById('btnConfirmCancel'),
+      btnConfirmOk: document.getElementById('btnConfirmOk')
+    };
+
+    const ctx = el.freqCanvas.getContext('2d');
+
+    // 토스트 알림
+    function showToast(message, type = 'info') {
+      const toast = document.createElement('div');
+      toast.className = `toast-item toast-${type}`;
+      toast.textContent = message;
+      el.toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    // 커스텀 확인 모달
+    let confirmCallback = null;
+    function openConfirm(title, message, onConfirm) {
+      el.confirmTitle.textContent = title;
+      el.confirmMessage.textContent = message;
+      confirmCallback = onConfirm;
+      el.confirmModal.classList.remove('hidden');
+    }
+
+    el.btnConfirmCancel.addEventListener('click', () => {
+      el.confirmModal.classList.add('hidden');
+      confirmCallback = null;
+    });
+
+    el.btnConfirmOk.addEventListener('click', () => {
+      el.confirmModal.classList.add('hidden');
+      if (typeof confirmCallback === 'function') {
+        confirmCallback();
+      }
+      confirmCallback = null;
+    });
+
+    // 로컬 저장소 동기화
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          f0: state.f0,
+          thresholdDb: state.thresholdDb,
+          ySpan: state.ySpan,
+          records: state.records
+        }));
+      } catch (e) {}
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.f0 === 'number' && parsed.f0 >= 200 && parsed.f0 < MAX_DETECT_HZ) {
+          state.f0 = parsed.f0;
+        }
+        if (typeof parsed.thresholdDb === 'number') {
+          state.thresholdDb = parsed.thresholdDb;
+          el.thresholdSlider.value = parsed.thresholdDb;
+          el.thresholdValue.textContent = `${parsed.thresholdDb} dB`;
+        }
+        if (typeof parsed.ySpan === 'number') {
+          state.ySpan = parsed.ySpan;
+          el.ySpanSelect.value = String(parsed.ySpan);
+        }
+        if (parsed.records) {
+          state.records = {
+            1: {
+              app: typeof parsed.records[1]?.app === 'number' ? parsed.records[1].app : null,
+              rec: typeof parsed.records[1]?.rec === 'number' ? parsed.records[1].rec : null
+            },
+            2: {
+              app: typeof parsed.records[2]?.app === 'number' ? parsed.records[2].app : null,
+              rec: typeof parsed.records[2]?.rec === 'number' ? parsed.records[2].rec : null
+            }
+          };
+        }
+      } catch (e) {}
+    }
+
+    // 온라인/오프라인 상태 배지 갱신
+    function updateNetworkStatus() {
+      if (navigator.onLine) {
+        el.networkBadge.className = 'status-pill online';
+        el.networkText.textContent = '온라인 연결됨';
+      } else {
+        el.networkBadge.className = 'status-pill offline';
+        el.networkText.textContent = '오프라인 상태 (Wi-Fi 꺼짐)';
+      }
+    }
+
+    // 정지 기준 진동수(f0) 적용
+    function applyF0Input() {
+      const rawVal = parseFloat(el.inputF0.value);
+      if (isNaN(rawVal)) {
+        showToast('정지 상태에서 측정한 진동수 숫자를 입력해 주세요.', 'warn');
+        el.inputF0.focus();
+        return;
+      }
+      if (rawVal >= MAX_DETECT_HZ || rawVal < 200) {
+        showToast(`측정 가능한 범위(200 ~ ${MAX_DETECT_HZ - 1} Hz) 내의 값을 입력해 주세요.`, 'warn');
+        el.inputF0.focus();
+        return;
+      }
+      state.f0 = Math.round(rawVal * 10) / 10;
+      state.history = [];
+      state.startTimeMs = performance.now();
+      clearPickedPointUI();
+      saveToStorage();
+      updateF0Display();
+      showToast(`정지 기준 진동수가 ${state.f0.toFixed(1)} Hz로 적용되었습니다.`, 'success');
+    }
+
+    function clearPickedPointUI() {
+      state.scrubPoint = null;
+      el.scrubToolbar.classList.add('hidden');
+      el.pickedFreqDisplay.textContent = '--.- Hz';
+      el.pickedTimeText.textContent = '그래프를 터치해 지점 선택';
+    }
+
+    function updateF0Display() {
+      if (state.f0 !== null) {
+        el.inputF0.value = state.f0.toFixed(1);
+        el.f0StatusText.textContent = `기준선 설정 완료 (${state.f0.toFixed(1)} Hz)`;
+        el.f0StatusText.className = 'f0-status applied';
+        el.recordF0.textContent = `${state.f0.toFixed(1)} Hz`;
+        el.recordF0.className = 'summary-f0-val set tabular-nums';
+        el.graphLockOverlay.classList.add('hidden');
+      } else {
+        el.f0StatusText.textContent = '정지 상태 측정 후 값을 입력하세요';
+        el.f0StatusText.className = 'f0-status';
+        el.recordF0.textContent = '미입력';
+        el.recordF0.className = 'summary-f0-val tabular-nums';
+        el.graphLockOverlay.classList.remove('hidden');
+      }
+    }
+
+    // 마이크 오디오 캡처 시작/종료
+    async function startMic() {
+      if (state.isSimulating) {
+        stopSimulation();
+      }
+      try {
+        state.mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+            channelCount: 1
+          }
+        });
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        state.audioCtx = new AudioContextClass();
+        const source = state.audioCtx.createMediaStreamSource(state.mediaStream);
+
+        state.analyser = state.audioCtx.createAnalyser();
+        state.analyser.fftSize = 16384;
+        state.analyser.smoothingTimeConstant = 0.2;
+        source.connect(state.analyser);
+
+        state.freqData = new Float32Array(state.analyser.frequencyBinCount);
+        state.recentSamples = [];
+        state.history = [];
+        state.isRunning = true;
+        state.isPaused = false;
+        state.startTimeMs = performance.now();
+        clearPickedPointUI();
+
+        el.btnStart.className = 'ctrl-btn btn-stop';
+        el.btnStart.innerHTML = '<span>측정 종료</span>';
+        el.btnPause.disabled = false;
+        el.btnPause.innerHTML = '<span>일시정지·지점확인</span>';
+        el.graphModePill.textContent = '실시간 측정 중';
+        el.graphModePill.className = 'mode-pill running';
+
+        showToast('마이크 측정이 시작되었습니다.', 'success');
+      } catch (err) {
+        showToast('마이크 권한을 허용해야 진동수를 측정할 수 있습니다.', 'error');
+      }
+    }
+
+    function stopMic() {
+      state.isRunning = false;
+      state.isPaused = false;
+
+      if (state.mediaStream) {
+        state.mediaStream.getTracks().forEach((track) => track.stop());
+        state.mediaStream = null;
+      }
+      if (state.audioCtx) {
+        state.audioCtx.close().catch(() => {});
+        state.audioCtx = null;
+      }
+      state.analyser = null;
+      state.freqData = null;
+
+      el.btnStart.className = 'ctrl-btn btn-primary';
+      el.btnStart.innerHTML = '<span>측정 시작</span>';
+      el.btnPause.disabled = true;
+      el.btnPause.innerHTML = '<span>일시정지·지점확인</span>';
+      el.graphModePill.textContent = '정지됨';
+      el.graphModePill.className = 'mode-pill';
+      el.signalMeterBar.style.width = '0%';
+    }
+
+    // FFT + 3점 Parabolic 보간으로 0.1 Hz 정밀 주파수 검출 (4000 Hz 이상 차단)
+    function detectFrequency() {
+      if (!state.analyser || !state.audioCtx || !state.freqData) {
+        return { freq: null, peakDb: -100 };
+      }
+
+      state.analyser.getFloatFrequencyData(state.freqData);
+      const sampleRate = state.audioCtx.sampleRate;
+      const binWidth = sampleRate / state.analyser.fftSize;
+
+      const minHz = state.f0 !== null ? Math.max(200, state.f0 - 180) : 500;
+      const maxHz = state.f0 !== null
+        ? Math.min(MAX_DETECT_HZ - 1, state.f0 + 180)
+        : Math.min(sampleRate / 2 - 100, MAX_DETECT_HZ - 1);
+
+      const startBin = Math.max(1, Math.floor(minHz / binWidth));
+      const endBin = Math.min(state.freqData.length - 2, Math.ceil(maxHz / binWidth));
+
+      let maxDb = -Infinity;
+      let peakBin = -1;
+
+      for (let i = startBin; i <= endBin; i++) {
+        if (state.freqData[i] > maxDb) {
+          maxDb = state.freqData[i];
+          peakBin = i;
+        }
+      }
+
+      if (peakBin < 1 || maxDb < state.thresholdDb) {
+        state.recentSamples = [];
+        return { freq: null, peakDb: maxDb };
+      }
+
+      const y0 = state.freqData[peakBin - 1];
+      const y1 = state.freqData[peakBin];
+      const y2 = state.freqData[peakBin + 1];
+      const denom = y0 - 2 * y1 + y2;
+      let delta = 0;
+      if (Math.abs(denom) > 1e-6) {
+        delta = 0.5 * (y0 - y2) / denom;
+        delta = Math.max(-0.5, Math.min(0.5, delta));
+      }
+
+      const rawFreq = (peakBin + delta) * binWidth;
+      if (rawFreq >= MAX_DETECT_HZ) {
+        return { freq: null, peakDb: maxDb };
+      }
+
+      state.recentSamples.push(rawFreq);
+      if (state.recentSamples.length > 3) {
+        state.recentSamples.shift();
+      }
+      const sorted = [...state.recentSamples].sort((a, b) => a - b);
+      const medianFreq = sorted[Math.floor(sorted.length / 2)];
+
+      return { freq: medianFreq, peakDb: maxDb };
+    }
+
+    // 예시 파형 시뮬레이션 제어
+    function toggleSimulation() {
+      if (state.isSimulating) {
+        stopSimulation();
+        return;
+      }
+      if (state.isRunning) {
+        stopMic();
+      }
+
+      state.isSimulating = true;
+      state.isRunning = true;
+      state.isPaused = false;
+      state.history = [];
+      state.simStartMs = performance.now();
+      state.startTimeMs = state.simStartMs;
+      clearPickedPointUI();
+
+      el.btnSimulate.textContent = '테스트 중지';
+      el.btnSimulate.classList.add('active');
+      el.btnStart.className = 'ctrl-btn btn-stop';
+      el.btnStart.innerHTML = '<span>테스트 종료</span>';
+      el.btnPause.disabled = false;
+      el.btnPause.innerHTML = '<span>일시정지·지점확인</span>';
+      el.graphModePill.textContent = '예시 파형 실행 중';
+      el.graphModePill.className = 'mode-pill running';
+
+      showToast('예시 파형 테스트를 시작합니다.', 'info');
+    }
+
+    function stopSimulation() {
+      state.isSimulating = false;
+      state.isRunning = false;
+      state.isPaused = false;
+
+      el.btnSimulate.textContent = '예시 파형 테스트';
+      el.btnSimulate.classList.remove('active');
+      el.btnStart.className = 'ctrl-btn btn-primary';
+      el.btnStart.innerHTML = '<span>측정 시작</span>';
+      el.btnPause.disabled = true;
+      el.btnPause.innerHTML = '<span>일시정지·지점확인</span>';
+      el.graphModePill.textContent = '정지됨';
+      el.graphModePill.className = 'mode-pill';
+      el.signalMeterBar.style.width = '0%';
+    }
+
+    function getSimulatedFrequency(elapsedSec) {
+      if (state.f0 === null) {
+        const idleFreq = 2452.4 + Math.sin(elapsedSec * 4) * 0.2;
+        return { freq: idleFreq, peakDb: -34 };
+      }
+      const phase = elapsedSec % 6.0;
+      let shift = 0;
+      if (phase >= 0.8 && phase < 2.6) {
+        shift = 16.5 * Math.sin(((phase - 0.8) / 1.8) * Math.PI);
+      } else if (phase >= 3.2 && phase < 5.0) {
+        shift = -15.8 * Math.sin(((phase - 3.2) / 1.8) * Math.PI);
+      }
+      const jitter = Math.sin(elapsedSec * 19) * 0.25;
+      return { freq: state.f0 + shift + jitter, peakDb: -32 };
+    }
+
+    // 선택 지점을 기록표 셀에 저장
+    function assignPickedToCell(trialNum, type) {
+      if (state.f0 === null) {
+        showToast('먼저 과정 3의 정지 기준 진동수(f₀)를 입력해 주세요.', 'warn');
+        return;
+      }
+      if (!state.scrubPoint || state.scrubPoint.freq === null) {
+        showToast('먼저 그래프에서 입력할 지점을 터치해 선택해 주세요.', 'warn');
+        return;
+      }
+      const val = Math.round(state.scrubPoint.freq * 10) / 10;
+      state.records[trialNum][type] = val;
+      saveToStorage();
+      renderRecordsTable();
+      const label = type === 'app' ? '다가갈 때' : '멀어질 때';
+      showToast(`${trialNum}회 ${label} 측정값에 ${val.toFixed(1)} Hz가 입력되었습니다.`, 'success');
+    }
+
+    function renderRecordsTable() {
+      const r1 = state.records[1];
+      const r2 = state.records[2];
+
+      el.t1AppMeas.textContent = r1.app !== null ? `${r1.app.toFixed(1)} Hz` : '-';
+      el.t1RecMeas.textContent = r1.rec !== null ? `${r1.rec.toFixed(1)} Hz` : '-';
+      el.t2AppMeas.textContent = r2.app !== null ? `${r2.app.toFixed(1)} Hz` : '-';
+      el.t2RecMeas.textContent = r2.rec !== null ? `${r2.rec.toFixed(1)} Hz` : '-';
+    }
+
+    // 캔버스 그래프 렌더링
+    function resizeCanvas() {
+      const rect = el.canvasWrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      el.freqCanvas.width = Math.max(1, Math.round(rect.width * dpr));
+      el.freqCanvas.height = Math.max(1, Math.round(rect.height * dpr));
+    }
+
+    function drawGraph() {
+      const rect = el.canvasWrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      if (
+        el.freqCanvas.width !== Math.round(rect.width * dpr) ||
+        el.freqCanvas.height !== Math.round(rect.height * dpr)
+      ) {
+        resizeCanvas();
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (state.f0 === null) {
+        ctx.restore();
+        return;
+      }
+
+      const pad = { top: 22, right: 16, bottom: 28, left: 62 };
+      const plotW = Math.max(10, w - pad.left - pad.right);
+      const plotH = Math.max(10, h - pad.top - pad.bottom);
+
+      const span = state.ySpan;
+      const fMax = state.f0 + span;
+      const fMin = state.f0 - span;
+      const yOf = (f) => pad.top + ((fMax - f) / (fMax - fMin)) * plotH;
+      const midY = yOf(state.f0);
+
+      // 가로 눈금선
+      const step = span <= 40 ? 10 : 20;
+      ctx.font = '600 11px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+
+      for (let df = -span; df <= span; df += step) {
+        if (df === 0) continue;
+        const val = state.f0 + df;
+        const y = yOf(val);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(val.toFixed(0), pad.left - 8, y);
+      }
+      ctx.setLineDash([]);
+
+      // 정지 기준선 (f0)
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, midY);
+      ctx.lineTo(pad.left + plotW, midY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = '800 11.5px sans-serif';
+      ctx.fillText(`f₀ ${state.f0.toFixed(1)}`, pad.left - 6, midY);
+
+      // X축 시간 눈금
+      const latestT = state.history.length > 0 ? state.history[state.history.length - 1].t : HISTORY_SECONDS;
+      const endT = Math.max(HISTORY_SECONDS, latestT);
+      const startT = endT - HISTORY_SECONDS;
+      const xOf = (t) => pad.left + ((t - startT) / HISTORY_SECONDS) * plotW;
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.font = '600 10.5px sans-serif';
+      for (let t = Math.ceil(startT); t <= Math.floor(endT); t++) {
+        const x = xOf(t);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top);
+        ctx.lineTo(x, pad.top + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(`${t}s`, x, pad.top + plotH + 6);
+      }
+
+      // 그래프 테두리
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+      // 측정 파형 곡선
+      ctx.lineWidth = 2.6;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#f8fafc';
+
+      let drawing = false;
+      ctx.beginPath();
+      for (let i = 0; i < state.history.length; i++) {
+        const pt = state.history[i];
+        if (pt.t < startT) continue;
+        if (pt.freq === null) {
+          drawing = false;
+          continue;
+        }
+        const x = xOf(pt.t);
+        const y = Math.max(pad.top, Math.min(pad.top + plotH, yOf(pt.freq)));
+        if (!drawing) {
+          ctx.moveTo(x, y);
+          drawing = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke();
+
+      // 터치 선택 지점 마커
+      if (state.scrubPoint && state.scrubPoint.t >= startT) {
+        const sx = xOf(state.scrubPoint.t);
+        const sy = Math.max(pad.top, Math.min(pad.top + plotH, yOf(state.scrubPoint.freq)));
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(sx, pad.top);
+        ctx.lineTo(sx, pad.top + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        drawSelectedPointTag(sx, sy, `${state.scrubPoint.freq.toFixed(1)} Hz`, w);
+      }
+
+      ctx.restore();
+    }
+
+    function drawSelectedPointTag(x, y, text, canvasWidth) {
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.font = '800 11.5px sans-serif';
+      const tw = ctx.measureText(text).width;
+      const bw = tw + 12;
+      const bh = 20;
+      const bx = Math.max(66, Math.min(canvasWidth - bw - 18, x - bw / 2));
+      const by = y > 54 ? y - bh - 8 : y + 8;
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(bx, by, bw, bh, 5);
+      } else {
+        ctx.rect(bx, by, bw, bh);
+      }
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+    }
+
+    // 그래프 터치 지점 조회
+    function inspectGraphAt(clientX) {
+      if (state.f0 === null || state.history.length === 0) return;
+      const rect = el.canvasWrapper.getBoundingClientRect();
+      const padLeft = 62;
+      const padRight = 16;
+      const plotW = Math.max(10, rect.width - padLeft - padRight);
+      const relX = Math.max(0, Math.min(plotW, clientX - rect.left - padLeft));
+
+      const latestT = state.history[state.history.length - 1].t;
+      const endT = Math.max(HISTORY_SECONDS, latestT);
+      const startT = endT - HISTORY_SECONDS;
+      const targetT = startT + (relX / plotW) * HISTORY_SECONDS;
+
+      let closest = null;
+      let minDist = Infinity;
+      for (let i = 0; i < state.history.length; i++) {
+        const pt = state.history[i];
+        if (pt.freq === null || pt.t < startT) continue;
+        const d = Math.abs(pt.t - targetT);
+        if (d < minDist) {
+          minDist = d;
+          closest = { t: pt.t, freq: pt.freq };
+        }
+      }
+
+      if (closest) {
+        state.scrubPoint = closest;
+        el.scrubReadout.textContent = `${closest.freq.toFixed(1)} Hz (${closest.t.toFixed(2)}s)`;
+        el.scrubToolbar.classList.remove('hidden');
+        el.pickedFreqDisplay.textContent = `${closest.freq.toFixed(1)} Hz`;
+        el.pickedTimeText.textContent = `시각 ${closest.t.toFixed(2)}s 지점 선택됨`;
+        drawGraph();
+      }
+    }
+
+    // 메인 애니메이션 루프
+    function mainLoop() {
+      requestAnimationFrame(mainLoop);
+
+      if (!state.isRunning || state.isPaused) {
+        drawGraph();
+        return;
+      }
+
+      const now = performance.now();
+      const elapsedSec = (now - state.startTimeMs) / 1000;
+      const sample = state.isSimulating ? getSimulatedFrequency(elapsedSec) : detectFrequency();
+
+      const normLevel = Math.max(0, Math.min(100, ((sample.peakDb + 90) / 70) * 100));
+      el.signalMeterBar.style.width = `${normLevel}%`;
+
+      if (sample.freq !== null) {
+        el.displayLiveFreq.textContent = sample.freq.toFixed(1);
+        el.signalBadge.textContent = state.isSimulating ? '예시 파형' : '신호 양호';
+        el.signalBadge.className = 'badge-signal good';
+
+        if (state.f0 !== null) {
+          el.motionStateText.textContent = '실시간 진동수 측정 중';
+          el.motionStateText.className = 'motion-status active';
+        } else {
+          el.motionStateText.textContent = '읽은 진동수를 왼쪽 [정지 기준]에 입력하세요';
+          el.motionStateText.className = 'motion-status prompt';
+        }
+      } else {
+        el.displayLiveFreq.textContent = '----.-';
+        el.signalBadge.textContent = '신호 약함';
+        el.signalBadge.className = 'badge-signal weak';
+        el.motionStateText.textContent = '버저 소리를 가까이 대거나 인식 감도를 조절하세요';
+        el.motionStateText.className = 'motion-status';
+      }
+
+      if (state.f0 !== null) {
+        state.history.push({ t: elapsedSec, freq: sample.freq });
+        const cutoff = elapsedSec - (HISTORY_SECONDS + 2);
+        while (state.history.length > 0 && state.history[0].t < cutoff) {
+          state.history.shift();
+        }
+      }
+
+      drawGraph();
+    }
+
+    // 이벤트 연결
+    el.btnStart.addEventListener('click', () => {
+      if (state.isRunning) {
+        if (state.isSimulating) {
+          stopSimulation();
+        } else {
+          stopMic();
+        }
+      } else {
+        startMic();
+      }
+    });
+
+    el.btnPause.addEventListener('click', () => {
+      if (!state.isRunning) return;
+      state.isPaused = !state.isPaused;
+      if (state.isPaused) {
+        state.pausedTimeMs = performance.now();
+        el.btnPause.innerHTML = '<span>측정 재개</span>';
+        el.graphModePill.textContent = '일시정지됨';
+        el.graphModePill.className = 'mode-pill paused';
+        showToast('일시정지되었습니다. 그래프에서 원하는 지점을 터치해 선택하세요.', 'info');
+      } else {
+        const pausedDuration = performance.now() - state.pausedTimeMs;
+        state.startTimeMs += pausedDuration;
+        clearPickedPointUI();
+        el.btnPause.innerHTML = '<span>일시정지·지점확인</span>';
+        el.graphModePill.textContent = state.isSimulating ? '예시 파형 실행 중' : '실시간 측정 중';
+        el.graphModePill.className = 'mode-pill running';
+      }
+    });
+
+    el.btnClear.addEventListener('click', () => {
+      state.history = [];
+      state.startTimeMs = performance.now();
+      clearPickedPointUI();
+      drawGraph();
+    });
+
+    el.btnApplyF0.addEventListener('click', applyF0Input);
+    el.inputF0.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') applyF0Input();
+    });
+
+    el.recordF0Box.addEventListener('click', () => {
+      el.inputF0.focus();
+    });
+
+    el.ySpanSelect.addEventListener('change', () => {
+      state.ySpan = Number(el.ySpanSelect.value);
+      saveToStorage();
+      drawGraph();
+    });
+
+    el.thresholdSlider.addEventListener('input', () => {
+      state.thresholdDb = Number(el.thresholdSlider.value);
+      el.thresholdValue.textContent = `${state.thresholdDb} dB`;
+      saveToStorage();
+    });
+
+    el.btnSimulate.addEventListener('click', toggleSimulation);
+
+    el.canvasWrapper.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      inspectGraphAt(e.clientX);
+    });
+
+    el.canvasWrapper.addEventListener('pointermove', (e) => {
+      if (e.buttons > 0 || e.pointerType === 'touch') {
+        inspectGraphAt(e.clientX);
+      }
+    });
+
+    document.querySelectorAll('.btn-assign-cell').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const trialNum = Number(btn.dataset.assignTrial);
+        const type = btn.dataset.assignType;
+        assignPickedToCell(trialNum, type);
+      });
+    });
+
+    document.querySelectorAll('.record-cell').forEach((cell) => {
+      cell.addEventListener('click', () => {
+        const trialNum = Number(cell.dataset.cellTrial);
+        const type = cell.dataset.cellType;
+        assignPickedToCell(trialNum, type);
+      });
+    });
+
+    el.btnResetRecords.addEventListener('click', () => {
+      openConfirm(
+        '측정 기록 초기화',
+        '입력된 정지 진동수(f₀)와 1회·2회 측정 기록을 모두 초기화할까요?',
+        () => {
+          state.f0 = null;
+          state.history = [];
+          state.records = {
+            1: { app: null, rec: null },
+            2: { app: null, rec: null }
+          };
+          el.inputF0.value = '';
+          clearPickedPointUI();
+          saveToStorage();
+          updateF0Display();
+          renderRecordsTable();
+          drawGraph();
+          showToast('모든 측정 기록이 초기화되었습니다.', 'info');
+        }
+      );
+    });
+
+    el.btnFullscreen.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      drawGraph();
+    });
+
+    // KaTeX 수식 렌더링
+    function renderAllMath() {
+      if (!window.katex) return;
+      document.querySelectorAll('.katex-inline').forEach((node) => {
+        const tex = node.getAttribute('data-tex');
+        if (tex) {
+          try {
+            window.katex.render(tex, node, { throwOnError: false, displayMode: false });
+          } catch (e) {}
+        }
+      });
+    }
+
+    // 앱 초기화 및 오프라인 서비스 워커 등록
+    window.addEventListener('load', () => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      renderAllMath();
+      loadFromStorage();
+      updateNetworkStatus();
+      updateF0Display();
+      renderRecordsTable();
+      resizeCanvas();
+      requestAnimationFrame(mainLoop);
+    });
+  </script>
+</body>
+</html>
